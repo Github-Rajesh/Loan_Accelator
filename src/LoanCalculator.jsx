@@ -66,12 +66,14 @@ export default function LoanCalculator() {
       // Add extra EMI payments at year end
       if ((month + 1) % 12 === 0 && balance > 0 && extraEMIs > 0) {
         for (let i = 0; i < extraEMIs; i++) {
+          if (balance <= 0) break;
+          
           const extraInterest = balance * monthlyRate;
           const extraPrincipal = Math.min(emiThisMonth - extraInterest, balance);
           balance -= extraPrincipal;
           
           scheduleData.push({
-            month: month + 1 + (i + 1) * 0.1,
+            month: month + 1,
             year,
             emi: emiThisMonth,
             interest: extraInterest,
@@ -79,8 +81,6 @@ export default function LoanCalculator() {
             balance: Math.max(balance, 0),
             isExtra: true
           });
-          
-          if (balance <= 0) break;
         }
       }
       
@@ -91,8 +91,11 @@ export default function LoanCalculator() {
     
     const totalInterest = scheduleData.reduce((sum, row) => sum + row.interest, 0);
     const totalPaid = scheduleData.reduce((sum, row) => sum + row.emi, 0);
-    const totalMonths = scheduleData.length;
-    const actualYears = (totalMonths / 12).toFixed(2);
+    
+    // Calculate actual duration based on when loan is paid off, not schedule entries
+    const lastEntry = scheduleData[scheduleData.length - 1];
+    const actualMonths = Math.ceil(lastEntry.month);
+    const actualYears = (actualMonths / 12).toFixed(2);
     const yearsSaved = (loanTenure - parseFloat(actualYears)).toFixed(1);
     
     // Calculate what would have been paid with standard EMI
@@ -103,7 +106,7 @@ export default function LoanCalculator() {
     setSummary({
       originalTenure: loanTenure,
       actualYears: parseFloat(actualYears),
-      totalMonths,
+      totalMonths: actualMonths,
       totalInterest,
       totalPaid,
       yearsSaved: parseFloat(yearsSaved),
